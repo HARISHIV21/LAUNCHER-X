@@ -9,7 +9,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 108,
+  "version": 109,
   "refresh": "5s",
   "time": {
     "from": "now-15m",
@@ -343,6 +343,38 @@
         }
       ],
       "description": "Latest telemetry stream status. STALE means no validly structured packet arrived within 3 seconds."
+    },
+    {
+      "id": 8,
+      "title": "Alarm Event History",
+      "type": "table",
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 29
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8CF3CBDCEB33FC77"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "md"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "flux",
+          "rawQuery": true,
+          "query": "\nfrom(bucket: \"telemetry\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) =>\n      r._measurement == \"telemetry_alarm\" and\n      r.vehicle_id == \"LX-001\" and\n      (\n        r._field == \"value_numeric\" or\n        r._field == \"value_text\" or\n        r._field == \"threshold_numeric\" or\n        r._field == \"threshold_text\"\n      )\n  )\n  |> group(columns: [\"vehicle_id\", \"alarm\", \"state\"])\n  |> pivot(\n      rowKey: [\"_time\", \"vehicle_id\", \"alarm\", \"state\"],\n      columnKey: [\"_field\"],\n      valueColumn: \"_value\"\n  )\n  |> group(columns: [])\n  |> sort(columns: [\"_time\"], desc: true)\n  |> keep(columns: [\n      \"_time\",\n      \"vehicle_id\",\n      \"alarm\",\n      \"state\",\n      \"value_numeric\",\n      \"value_text\",\n      \"threshold_numeric\",\n      \"threshold_text\"\n  ])\n"
+        }
+      ],
+      "description": "Historical alarm activation and recovery events persisted in InfluxDB."
     }
   ],
   "templating": {

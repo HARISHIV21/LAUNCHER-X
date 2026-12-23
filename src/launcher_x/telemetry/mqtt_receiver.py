@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from launcher_x.telemetry.influx_store import TelemetryStore
 from launcher_x.telemetry.models import TelemetryPacket
+from launcher_x.telemetry.alarms import TelemetryAlarmManager
 from launcher_x.telemetry.quality import (
     SequenceTracker,
     QualityStatus,
@@ -35,6 +36,7 @@ class TelemetryReceiver:
         self.store = store
         self.tracker = SequenceTracker(late_after_seconds=5.0)
         self.freshness = FreshnessMonitor(stale_after_seconds=3.0)
+        self.alarms = TelemetryAlarmManager()
 
         self.received = 0
         self.stored = 0
@@ -59,10 +61,6 @@ class TelemetryReceiver:
             self.invalid += 1
             LOGGER.warning("Rejected invalid telemetry packet: %s", exc)
             return
-
-        # A validly structured packet proves that the stream is alive,
-        # even if its sequence number is duplicated or out of order.
-        self.freshness.record_received(packet.vehicle_id)
 
         quality = self.tracker.classify(
             vehicle_id=packet.vehicle_id,
@@ -105,6 +103,18 @@ class TelemetryReceiver:
             )
             return
 
+        if quality.status == QualityStatus.VALID:
+            self.freshness.record_received(packet.vehicle_id)
+
+            self._log_alarm_events(
+                self.alarms.evaluate(
+                    vehicle_id=packet.vehicle_id,
+                    telemetry_status="HEALTHY",
+                    battery_voltage_v=packet.battery_voltage_v,
+                    temperature_c=packet.temperature_c,
+                )
+            )
+
         LOGGER.info(
             "RX seq=%d state=%s altitude=%.1fm quality=%s",
             packet.sequence,
@@ -112,6 +122,32 @@ class TelemetryReceiver:
             packet.altitude_m,
             quality.status.value,
         )
+
+    def _log_alarm_events(self, events):
+        for event in events:
+            LOGGER.warning(
+                "TELEMETRY ALARM %s: vehicle=%s alarm=%s value=%s threshold=%s",
+                event["state"],
+                event["vehicle_id"],
+                event["alarm"],
+                event["value"],
+                event["threshold"],
+            )
+
+            write_alarm = getattr(self.store, "write_alarm", None)
+            if write_alarm is None:
+                LOGGER.debug("Alarm storage is not available")
+                continue
+
+            try:
+                write_alarm(event)
+            except Exception:
+                LOGGER.exception(
+                    "Failed to persist alarm: vehicle=%s alarm=%s state=%s",
+                    event["vehicle_id"],
+                    event["alarm"],
+                    event["state"],
+                )
 
 
 def main():
@@ -158,6 +194,12 @@ def main():
             result = receiver.freshness.check(EXPECTED_VEHICLE)
 
             if last_freshness_status.get(EXPECTED_VEHICLE) != result.status:
+                receiver._log_alarm_events(
+                    receiver.alarms.evaluate(
+                        vehicle_id=EXPECTED_VEHICLE,
+                        telemetry_status=result.status,
+                    )
+                )
                 if result.status == "STALE":
                     LOGGER.error(
                         "TELEMETRY STALE: vehicle=%s age=%.2fs",

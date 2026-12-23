@@ -24,8 +24,8 @@ The Python receiver subscribes to the telemetry topic and processes incoming mes
 
 1. Decode the incoming JSON payload.
 2. Validate the packet against the Pydantic telemetry model.
-3. Record reception time for freshness monitoring.
-4. Classify packet sequence and age.
+3. Classify packet sequence and age.
+4. Refresh reception time only when the packet quality is VALID.
 5. Skip duplicate packets.
 6. Store accepted, late, and out-of-order measurements with their quality classification.
 7. Update telemetry-health measurements.
@@ -34,7 +34,9 @@ Malformed JSON and structurally invalid packets are rejected before database sto
 
 ## 3.4 Packet quality monitoring
 
-The sequence tracker maintains the latest sequence number per vehicle. It identifies duplicate and out-of-order packets and detects missing sequence numbers through gaps in the sequence.
+The sequence tracker maintains the latest sequence number independently for each vehicle. It identifies duplicate and out-of-order packets and detects missing sequence numbers through gaps in the sequence.
+
+An optional initial sequence baseline can be configured when the expected starting sequence is known. In this case, the tracker can detect missing packets before the first received packet. When the baseline is unknown (the default configuration used by the MQTT receiver), the first received packet establishes the tracking reference and is not treated as evidence of earlier packet loss.
 
 Late-packet classification uses packet age with a configured threshold of 5 seconds. A late packet is still stored, but its quality is marked as LATE.
 

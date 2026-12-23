@@ -71,7 +71,7 @@ python -m compileall -q src applications tests
 pytest -q
 ```
 
-The current test suite contains 84 passing tests.
+The current test suite contains 98 passing tests.
 
 ## Scope and limitations
 

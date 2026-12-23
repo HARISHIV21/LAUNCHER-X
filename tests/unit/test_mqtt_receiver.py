@@ -130,3 +130,103 @@ def test_database_write_failure_does_not_crash_receiver():
     assert receiver.received == 1
     assert receiver.stored == 0
     assert receiver.invalid == 0
+
+
+def test_duplicate_packet_does_not_refresh_freshness():
+    store = FakeStore()
+    receiver = TelemetryReceiver(store)
+
+    receiver.process_payload(valid_payload(sequence=5))
+    first_timestamp = receiver.freshness.last_received["LX-001"]
+
+    receiver.process_payload(valid_payload(sequence=5))
+
+    assert receiver.freshness.last_received["LX-001"] == first_timestamp
+
+
+def test_out_of_order_packet_does_not_refresh_freshness():
+    store = FakeStore()
+    receiver = TelemetryReceiver(store)
+
+    receiver.process_payload(valid_payload(sequence=10))
+    first_timestamp = receiver.freshness.last_received["LX-001"]
+
+    receiver.process_payload(valid_payload(sequence=8))
+
+    assert receiver.freshness.last_received["LX-001"] == first_timestamp
+
+
+def test_late_packet_does_not_refresh_freshness():
+    from datetime import timedelta
+
+    store = FakeStore()
+    receiver = TelemetryReceiver(store)
+
+    receiver.process_payload(valid_payload(sequence=1))
+    first_timestamp = receiver.freshness.last_received["LX-001"]
+
+    payload = json.loads(valid_payload(sequence=2))
+    payload["timestamp"] = (
+        datetime.now(timezone.utc) - timedelta(seconds=10)
+    ).isoformat()
+
+    receiver.process_payload(json.dumps(payload).encode())
+
+    assert receiver.late == 1
+    assert receiver.freshness.last_received["LX-001"] == first_timestamp
+
+
+def test_database_failure_does_not_refresh_freshness():
+    receiver = TelemetryReceiver(
+        type("FailingStore", (), {
+            "write": lambda self, packet, quality: (
+                (_ for _ in ()).throw(RuntimeError("Database failure"))
+            )
+        })()
+    )
+
+    receiver.process_payload(valid_payload(sequence=1))
+
+    assert receiver.stored == 0
+    assert "LX-001" not in receiver.freshness.last_received
+
+
+def test_alarm_event_is_persisted_after_valid_packet():
+    class AlarmStore(FakeStore):
+        def __init__(self):
+            super().__init__()
+            self.alarm_events = []
+
+        def write_alarm(self, event):
+            self.alarm_events.append(event)
+
+    store = AlarmStore()
+    receiver = TelemetryReceiver(store)
+
+    payload = json.loads(valid_payload(sequence=1))
+    payload["battery_voltage_v"] = 20.0
+
+    receiver.process_payload(json.dumps(payload).encode())
+
+    assert receiver.stored == 1
+    assert len(store.alarm_events) == 1
+    assert store.alarm_events[0]["alarm"] == "LOW_BATTERY"
+    assert store.alarm_events[0]["state"] == "ACTIVE"
+
+
+def test_alarm_storage_failure_does_not_interrupt_telemetry():
+    class FailingAlarmStore(FakeStore):
+        def write_alarm(self, event):
+            raise RuntimeError("Simulated alarm database failure")
+
+    store = FailingAlarmStore()
+    receiver = TelemetryReceiver(store)
+
+    payload = json.loads(valid_payload(sequence=1))
+    payload["battery_voltage_v"] = 20.0
+
+    receiver.process_payload(json.dumps(payload).encode())
+
+    assert receiver.stored == 1
+    assert len(store.records) == 1
+    assert receiver.freshness.check("LX-001").status == "HEALTHY"

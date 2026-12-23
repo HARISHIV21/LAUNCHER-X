@@ -2,6 +2,8 @@
 
 import os
 
+from dotenv import load_dotenv
+
 from influxdb_client import InfluxDBClient, Point, WriteOptions
 from influxdb_client.client.write_api import SYNCHRONOUS
 
@@ -9,15 +11,20 @@ from launcher_x.telemetry.models import TelemetryPacket
 from launcher_x.telemetry.quality import QualityStatus
 
 
+load_dotenv()
+
+
 class TelemetryStore:
     def __init__(self):
-        self.url = os.getenv("INFLUX_URL", "http://localhost:8086")
-        self.token = os.getenv(
-            "INFLUX_TOKEN",
-            "launcherx-local-development-token-2026",
-        )
-        self.org = os.getenv("INFLUX_ORG", "latitude-lab")
-        self.bucket = os.getenv("INFLUX_BUCKET", "telemetry")
+        self.url = os.getenv("INFLUXDB_URL", "http://localhost:8086")
+        self.token = os.getenv("INFLUXDB_TOKEN")
+        self.org = os.getenv("INFLUXDB_ORG", "latitude-lab")
+        self.bucket = os.getenv("INFLUXDB_BUCKET", "telemetry")
+
+        if not self.token:
+            raise RuntimeError(
+                "INFLUXDB_TOKEN is missing. Configure it in the project .env file."
+            )
 
         self.client = InfluxDBClient(
             url=self.url,
@@ -80,6 +87,40 @@ class TelemetryStore:
 
         if age_seconds is not None:
             point = point.field("packet_age_s", float(age_seconds))
+
+        self.write_api.write(
+            bucket=self.bucket,
+            org=self.org,
+            record=point,
+        )
+
+    def write_alarm(self, event: dict) -> None:
+        """Persist a telemetry alarm activation or recovery event."""
+
+        from datetime import datetime
+
+        point = (
+            Point("telemetry_alarm")
+            .tag("vehicle_id", event["vehicle_id"])
+            .tag("alarm", event["alarm"])
+            .tag("state", event["state"])
+        )
+
+        value = event.get("value")
+        threshold = event.get("threshold")
+
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            point = point.field("value_numeric", float(value))
+        elif value is not None:
+            point = point.field("value_text", str(value))
+
+        if isinstance(threshold, (int, float)) and not isinstance(threshold, bool):
+            point = point.field("threshold_numeric", float(threshold))
+        elif threshold is not None:
+            point = point.field("threshold_text", str(threshold))
+
+        timestamp = datetime.fromisoformat(event["timestamp"])
+        point = point.time(timestamp)
 
         self.write_api.write(
             bucket=self.bucket,

@@ -22,11 +22,19 @@ class QualityResult:
 class SequenceTracker:
     """Track sequence numbers independently for each vehicle."""
 
-    def __init__(self, late_after_seconds: float = 5.0):
+    def __init__(
+        self,
+        late_after_seconds: float = 5.0,
+        initial_sequence: int | None = None,
+    ):
         if late_after_seconds < 0:
             raise ValueError("late_after_seconds cannot be negative")
 
+        if initial_sequence is not None and initial_sequence < 0:
+            raise ValueError("initial_sequence cannot be negative")
+
         self.late_after_seconds = late_after_seconds
+        self.initial_sequence = initial_sequence
         self.last_sequence: dict[str, int] = {}
         self.missing_packets: dict[str, int] = {}
 
@@ -74,6 +82,12 @@ class SequenceTracker:
             self.missing_packets[vehicle_id] = (
                 self.missing_packets.get(vehicle_id, 0) + gap
             )
+        elif previous is None and self.initial_sequence is not None:
+            if sequence > self.initial_sequence:
+                gap = sequence - self.initial_sequence
+                self.missing_packets[vehicle_id] = (
+                    self.missing_packets.get(vehicle_id, 0) + gap
+                )
 
         self.last_sequence[vehicle_id] = sequence
 

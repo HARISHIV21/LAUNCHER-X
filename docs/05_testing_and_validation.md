@@ -6,14 +6,15 @@ This document describes the software tests and observed prototype validation act
 
 ## 5.2 Automated test suite
 
-The project uses pytest for automated unit testing. The latest recorded execution completed with 84 passing tests.
+The project uses pytest for automated unit testing. The latest recorded execution completed with 100 passing tests.
 
 ```text
-84 passed in 0.22s
+100 passed in 0.27s
 ```
 
 The tested modules include:
 
+- `test_alarms.py` — telemetry alarm activation, recovery, and state independence.
 - `test_channel_model.py` — RF link and channel integration.
 - `test_freshness.py` — telemetry freshness monitoring.
 - `test_iq_channel.py` — IQ impairment processing.
@@ -22,7 +23,7 @@ The tested modules include:
 - `test_mqtt_receiver.py` — receiver behaviour.
 - `test_simulator.py` — simulated telemetry generation.
 - `test_telemetry_models.py` — packet schema validation.
-- `test_telemetry_quality.py` — sequence and packet quality classification.
+- `test_telemetry_quality.py` — sequence and packet quality classification, including configured and unknown initial baselines.
 
 ## 5.3 Static compilation check
 

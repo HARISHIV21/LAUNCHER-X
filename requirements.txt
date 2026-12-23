@@ -13,3 +13,5 @@ plotly==6.1.2
 pytest==8.4.0
 pytest-cov==6.2.1
 httpx==0.28.1
+
+python-dotenv==1.2.4
