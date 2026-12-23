@@ -1,0 +1,32 @@
+.venv/
+.env
+__pycache__/
+.pytest_cache/
+.coverage
+htmlcov/
+*.py[cod]
+.DS_Store
+data/*
+!data/.gitkeep
+
+# Local logs
+logs/
+*.log
+
+# Environment and credentials
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python environments and editor files
+.venv/
+.vscode/
+.DS_Store
+
+# Generated and temporary files
+*.bak
+*.egg-info/
+.pytest_cache/
+build/
+dist/

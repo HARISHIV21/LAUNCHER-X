@@ -1,0 +1,354 @@
+{
+  "id": null,
+  "uid": "launcherx-telemetry",
+  "title": "LAUNCHER-X | Ground Telemetry Monitoring",
+  "tags": [
+    "launcher-x",
+    "telemetry",
+    "ground-station"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 108,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Vehicle Altitude",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8CF3CBDCEB33FC77"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "lengthm",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "flux",
+          "rawQuery": true,
+          "query": "\nfrom(bucket: \"telemetry\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) =>\n      r._measurement == \"telemetry\" and\n      r.vehicle_id == \"LX-001\" and\n      r._field == \"altitude_m\" and\n      r.quality == \"VALID\"\n  )\n\n"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Vertical Velocity",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8CF3CBDCEB33FC77"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "velocityms",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "flux",
+          "rawQuery": true,
+          "query": "\nfrom(bucket: \"telemetry\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) =>\n      r._measurement == \"telemetry\" and\n      r.vehicle_id == \"LX-001\" and\n      r._field == \"velocity_mps\" and\n      r.quality == \"VALID\"\n  )\n\n"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Battery Voltage",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 9
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8CF3CBDCEB33FC77"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "volt",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "flux",
+          "rawQuery": true,
+          "query": "\nfrom(bucket: \"telemetry\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) =>\n      r._measurement == \"telemetry\" and\n      r.vehicle_id == \"LX-001\" and\n      r._field == \"battery_voltage_v\" and\n      r.quality == \"VALID\"\n  )\n\n"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Temperature",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 9
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8CF3CBDCEB33FC77"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "flux",
+          "rawQuery": true,
+          "query": "\nfrom(bucket: \"telemetry\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) =>\n      r._measurement == \"telemetry\" and\n      r.vehicle_id == \"LX-001\" and\n      r._field == \"temperature_c\" and\n      r.quality == \"VALID\"\n  )\n\n"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Latest Flight State",
+      "type": "stat",
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 18
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8CF3CBDCEB33FC77"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "PAD",
+                  "color": "blue"
+                },
+                "1": {
+                  "text": "ASCENT",
+                  "color": "green"
+                },
+                "2": {
+                  "text": "COAST",
+                  "color": "yellow"
+                },
+                "3": {
+                  "text": "DESCENT",
+                  "color": "orange"
+                },
+                "4": {
+                  "text": "LANDED",
+                  "color": "green"
+                },
+                "-1": {
+                  "text": "UNKNOWN",
+                  "color": "red"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "flux",
+          "rawQuery": true,
+          "query": "\nfrom(bucket: \"telemetry\")\n  |> range(start: -24h)\n  |> filter(fn: (r) =>\n      r._measurement == \"telemetry\" and\n      r.vehicle_id == \"LX-001\" and\n      r._field == \"sequence\" and\n      r.quality == \"VALID\"\n  )\n  |> group(columns: [])\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 1)\n  |> map(fn: (r) => ({\n      r with\n      _value:\n        if r.flight_state == \"PAD\" then 0\n        else if r.flight_state == \"ASCENT\" then 1\n        else if r.flight_state == \"COAST\" then 2\n        else if r.flight_state == \"DESCENT\" then 3\n        else if r.flight_state == \"LANDED\" then 4\n        else -1\n  }))\n  |> keep(columns: [\"_time\", \"_value\"])\n"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Received Packet Count by Quality",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 18
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8CF3CBDCEB33FC77"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "flux",
+          "rawQuery": true,
+          "query": "from(bucket: \"telemetry\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn: (r) => r._measurement == \"telemetry\" and r.vehicle_id == \"LX-001\" and r._field == \"sequence\") |> group(columns: [\"quality\"]) |> aggregateWindow(every: v.windowPeriod, fn: count, createEmpty: false)"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Telemetry Health",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P8CF3CBDCEB33FC77"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "NO DATA",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "HEALTHY",
+                  "color": "green"
+                },
+                "2": {
+                  "text": "STALE",
+                  "color": "orange"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "flux",
+          "rawQuery": true,
+          "query": "\nfrom(bucket: \"telemetry\")\n  |> range(start: -24h)\n  |> filter(fn: (r) =>\n      r._measurement == \"telemetry_health\" and\n      r.vehicle_id == \"LX-001\" and\n      r._field == \"state_code\"\n  )\n  |> group(columns: [])\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"_time\", \"_value\"])\n"
+        }
+      ],
+      "description": "Latest telemetry stream status. STALE means no validly structured packet arrived within 3 seconds."
+    }
+  ],
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  }
+}
