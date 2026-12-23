@@ -1,92 +1,298 @@
 # LAUNCHER-X
+### Telemetry Monitoring & RF Link Simulation Platform
 
-**Telemetry monitoring and RF link simulation prototype.**
+A Python-based engineering prototype for simulated launcher telemetry acquisition, packet-quality monitoring, time-series visualisation, RF link-budget analysis and complex baseband IQ channel modelling.
 
-LAUNCHER-X is a software prototype covering two independent engineering areas:
+---
 
-- **Telemetry monitoring:** simulated vehicle telemetry, MQTT transport, packet validation, data-quality monitoring, InfluxDB storage and Grafana visualisation.
-- **RF link simulation:** link-budget calculations and complex baseband IQ channel impairment modelling, with a Streamlit interface.
+## 1. Project Overview
 
-## Architecture
+LAUNCHER-X explores two complementary engineering domains relevant to aerospace telemetry systems:
+
+- **Telemetry Monitoring:** A software-defined telemetry pipeline for generating, transmitting, validating, monitoring and storing simulated vehicle data.
+- **RF Link Simulation:** A software-based RF analysis environment implementing link-budget calculations and complex baseband IQ channel impairment modelling.
+
+The project focuses on telemetry data integrity, communication monitoring, RF performance analysis and engineering visualisation.
+
+## 2. System Architecture
+
+LAUNCHER-X consists of two independent software workflows.
+
+### Telemetry Monitoring Pipeline
 
 ```text
-Telemetry simulator -> MQTT -> Python receiver -> InfluxDB -> Grafana
-
-RF parameters -> Link budget -> IQ channel model -> Streamlit dashboard
+Vehicle Telemetry Simulator
+          |
+          v
+      MQTT Publisher
+          |
+          v
+    Mosquitto Broker
+          |
+          v
+    Python MQTT Receiver
+          |
+          v
+   Packet Validation
+          |
+          v
+ Sequence & Freshness Monitoring
+          |
+          v
+   Alarm Management
+          |
+          v
+       InfluxDB
+          |
+          v
+       Grafana
 ```
 
-These are separate software workflows. The RF model is not connected to the telemetry transport pipeline.
+### RF Link Simulation Pipeline
 
-## Requirements
+```text
+   RF Configuration Parameters
+              |
+              v
+       Link Budget Model
+              |
+              v
+     Complex Baseband IQ
+              |
+              v
+       Channel Impairments
+              |
+              v
+      Streamlit Dashboard
+```
+
+The RF simulation and telemetry monitoring pipelines are currently independent. There is no integrated RF-to-telemetry communication chain.
+
+## 3. Technical Capabilities
+
+### 3.1 Telemetry Monitoring
+
+- Developed a Python telemetry simulator with configurable vehicle parameters and flight-state transitions.
+- Implemented MQTT-based telemetry publishing and reception using Mosquitto.
+- Integrated Pydantic-based packet validation.
+- Implemented sequence tracking for duplicate, out-of-order and missing packet detection.
+- Developed packet-age classification and telemetry freshness monitoring.
+- Implemented telemetry alarm management and recovery-state handling.
+- Integrated InfluxDB for time-series telemetry storage.
+- Developed Grafana dashboards for telemetry parameters, packet quality and vehicle health monitoring.
+
+### 3.2 RF Link Budget & Channel Simulation
+
+- Implemented theoretical RF link-budget calculations.
+- Modelled transmission and propagation parameters, including free-space path loss and received signal power.
+- Developed complex baseband IQ signal-processing functionality.
+- Implemented software channel impairments for evaluating signal behaviour.
+- Developed a Streamlit interface for interactive RF parameter configuration and simulation visualisation.
+- Implemented separate BPSK and Gray-coded QPSK symbol-mapping utilities.
+
+## 4. Technology Stack
+
+| Domain | Technologies |
+|---|---|
+| Programming | Python 3.12 |
+| Messaging | MQTT, Mosquitto |
+| Telemetry validation | Pydantic |
+| Data storage | InfluxDB |
+| Monitoring | Grafana |
+| RF modelling | NumPy, complex IQ processing |
+| Dashboard | Streamlit |
+| Containerisation | Docker, Docker Compose |
+| Testing | pytest |
+| Version control | Git, GitHub |
+
+## 5. Testing & Validation
+
+The project includes automated tests covering the main telemetry and RF software components.
+
+**Latest verified automated test execution:**
+
+```text
+100 passed in 0.27s
+```
+
+Validation coverage includes:
+
+- Telemetry packet schema validation.
+- MQTT receiver behaviour.
+- Sequence tracking and packet-quality classification.
+- Duplicate, out-of-order and sequence-gap detection.
+- Configured and unknown initial sequence baselines.
+- Telemetry freshness monitoring.
+- Alarm activation and recovery.
+- RF link-budget calculations.
+- IQ channel impairment processing.
+- BPSK and QPSK modulation utilities.
+- Telemetry simulator behaviour.
+
+Additional software checks:
+
+```bash
+python -m compileall -q src applications tests
+git diff --check
+```
+
+The telemetry data path was also exercised using simulated MQTT packets, receiver processing and InfluxDB storage. Grafana was used for telemetry visualisation.
+
+## 6. Installation & Execution
+
+### Prerequisites
 
 - macOS or Linux
-- Python 3.12 or compatible
-- Docker Desktop and Docker Compose
+- Python 3.12
+- Docker Desktop or Docker Engine with Docker Compose
 
-## Setup
+### Environment Setup
+
+Clone the repository:
+
+```bash
+git clone https://github.com/HARISHIV21/LAUNCHER-X.git
+cd LAUNCHER-X
+```
+
+Create and activate a virtual environment:
 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
 pip install -r requirements.txt
 ```
 
-Configure local environment variables in `.env` using the variable names expected by `docker-compose.yml` and the application configuration. Do not commit `.env` or credentials.
+Configure environment variables:
 
-## Run the services
+```bash
+cp .env.example .env
+```
 
-Start Docker Desktop, then run:
+Update the local configuration values in `.env` as required by the Docker and application configuration. Keep credentials private and do not commit `.env`.
+
+### Start Telemetry Infrastructure
 
 ```bash
 docker compose up -d
 docker compose ps
 ```
 
-Start the telemetry receiver:
+Start the MQTT receiver:
 
 ```bash
 python -m launcher_x.telemetry.mqtt_receiver
 ```
 
-In another terminal, publish simulated telemetry:
+In a separate terminal, publish simulated telemetry:
 
 ```bash
-python -m launcher_x.telemetry.mqtt_publisher --vehicle LX-001 --interval 1 --count 0
+python -m launcher_x.telemetry.mqtt_publisher \
+  --vehicle LX-001 \
+  --interval 1 \
+  --count 0
 ```
 
-Open Grafana at `http://localhost:3000`.
+Open Grafana:
 
-## RF dashboard
+```text
+http://localhost:3000
+```
+
+### Launch the RF Dashboard
 
 ```bash
 streamlit run applications/rf_dashboard.py
 ```
 
-Open `http://localhost:8501`.
+Open:
 
-## Tests
+```text
+http://localhost:8501
+```
+
+### Execute Automated Tests
 
 ```bash
-python -m compileall -q src applications tests
 pytest -q
 ```
 
-The current test suite contains 98 passing tests.
+## 7. Repository Structure
 
-## Scope and limitations
+```text
+LAUNCHER-X/
+│
+├── applications/
+│   └── rf_dashboard.py
+│
+├── docs/
+│   ├── 01_system_architecture.md
+│   ├── 02_requirements_and_design.md
+│   ├── 03_telemetry_pipeline.md
+│   ├── 04_rf_link_budget_and_iq_model.md
+│   ├── 05_testing_and_validation.md
+│   ├── 06_limitations_and_future_work.md
+│   └── 07_configuration_and_operations.md
+│
+├── grafana/
+│   └── dashboards/
+│
+├── src/
+│   └── launcher_x/
+│       ├── telemetry/
+│       └── ...
+│
+├── tests/
+│   └── unit/
+│
+├── .env.example
+├── docker-compose.yml
+├── pyproject.toml
+└── requirements.txt
+```
 
-- Telemetry is generated by a software simulator; no real flight telemetry is included.
-- RF calculations and IQ impairments are software models, not measured RF results.
-- No physical hardware-in-the-loop equipment or RF channel emulator is connected.
-- The BPSK/QPSK modulation utilities are separate from the dashboard channel-simulation path.
-- This prototype is not qualified or intended for operational flight use.
+## 8. Engineering Scope & Limitations
 
-## Documentation
+LAUNCHER-X is a software engineering prototype. Its current scope is limited to the following:
 
-- `docs/01_system_architecture.md` — system architecture
-- `docs/02_requirements_and_design.md` — requirements and design
-- `docs/03_telemetry_pipeline.md` — telemetry pipeline
-- `docs/04_rf_link_budget_and_iq_model.md` — RF and IQ models
-- `docs/05_testing_and_validation.md` — testing and validation
-- `docs/06_limitations_and_future_work.md` — limitations and future work
-- `docs/07_configuration_and_operations.md` — configuration and operations
+- Telemetry measurements are generated by a software simulator, not acquired from a real launcher or flight vehicle.
+- RF link-budget and IQ channel results are based on software models, not physical RF measurements.
+- The RF simulation is not integrated with the MQTT telemetry transport pipeline.
+- BPSK/QPSK modulation utilities are separate from the current dashboard channel-simulation workflow.
+- No physical SDR, RF front-end, hardware-in-the-loop equipment or operational flight hardware is connected.
+- The prototype has not undergone flight-system qualification or safety certification.
+
+## 9. Future Engineering Development
+
+Potential development directions include:
+
+- Integration of modulation, channel simulation, demodulation and packet validation.
+- Software-in-the-loop telemetry communication testing.
+- Hardware-in-the-loop interface development.
+- Real-time RF and telemetry performance evaluation.
+- Extended fault-injection and communication-reliability testing.
+
+## 10. Technical Documentation
+
+Detailed engineering documentation is available in the `docs/` directory:
+
+| Document | Description |
+|---|---|
+| 01 | System architecture |
+| 02 | Requirements and design |
+| 03 | Telemetry pipeline |
+| 04 | RF link budget and IQ model |
+| 05 | Testing and validation |
+| 06 | Limitations and future work |
+| 07 | Configuration and operations |
+
+---
+
+**Repository:** [github.com/HARISHIV21/LAUNCHER-X](https://github.com/HARISHIV21/LAUNCHER-X)
+
+**Project:** LAUNCHER-X — Telemetry Monitoring & RF Link Simulation Prototype
